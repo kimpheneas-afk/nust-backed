@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESPONDED
+  CLOSED
+}
+
+enum StaffStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ResearchStatus {
+  PROPOSED
+  ONGOING
+  COMPLETED
+  PUBLISHED
+}
+
+model Department {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?  @db.Text
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  programmes Programme[]
+  staff      Staff[]
+  research   ResearchProject[]
+  activities ExtracurricularActivity[]
+}
+
+model Programme {
+  id           String   @id @default(uuid())
+  name         String
+  code         String   @unique
+  description  String?  @db.Text
+  award        String?
+  duration     String?
+  studyMode    String?
+  departmentId String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+
+  @@index([departmentId])
+}
+
+model Staff {
+  id           String      @id @default(uuid())
+  firstName    String
+  lastName     String
+  title        String?
+  position     String?
+  email        String?     @unique
+  biography    String?     @db.Text
+  photoUrl     String?
+  departmentId String?
+  status       StaffStatus @default(ACTIVE)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  researchLed ResearchProject[] @relation("ResearchLead")
+}
+
+model News {
+  id          String            @id @default(uuid())
+  title       String
+  slug        String            @unique
+  summary     String?           @db.Text
+  content     String            @db.Text
+  imageUrl    String?
+  status      PublicationStatus @default(DRAFT)
+  publishedAt DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model Event {
+  id          String            @id @default(uuid())
+  title       String
+  slug        String            @unique
+  description String            @db.Text
+  venue       String?
+  imageUrl    String?
+  startDate   DateTime
+  endDate     DateTime?
+  status      PublicationStatus @default(DRAFT)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([status, startDate])
+}
+
+model ResearchProject {
+  id           String         @id @default(uuid())
+  title        String
+  slug         String         @unique
+  summary      String?        @db.Text
+  description  String         @db.Text
+  researchArea String?
+  imageUrl     String?
+  status       ResearchStatus @default(PROPOSED)
+  departmentId String?
+  leadStaffId  String?
+  startDate    DateTime?
+  endDate      DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  leadStaff Staff? @relation("ResearchLead", fields: [leadStaffId], references: [id], onDelete: SetNull)
+
+  @@index([departmentId])
+  @@index([status])
+}
+
+model ExtracurricularActivity {
+  id           String   @id @default(uuid())
+  name         String
+  slug         String   @unique
+  description  String   @db.Text
+  category     String?
+  imageUrl     String?
+  departmentId String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+}
+
+model AdmissionEnquiry {
+  id        String        @id @default(uuid())
+  fullName  String
+  email     String
+  phone     String?
+  programme String?
+  message   String?       @db.Text
+  status    EnquiryStatus @default(NEW)
+  createdAt DateTime      @default(now())
+
+  @@index([status, createdAt])
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  fullName  String
+  email     String
+  subject   String?
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+}
+
+model NewsletterSubscriber {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  isSubscribed Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model AdminUser {
+  id           String   @id @default(uuid())
+  fullName     String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("EDITOR")
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SiteSettings {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
